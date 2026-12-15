@@ -596,4 +596,42 @@ describe("SelfService", () => {
 
     expect(rendered).toEqual(expected);
   });
+
+  it("renders the admin display name override in the Uninstall confirmation modal", async () => {
+    mockServer.use(
+      customDeviceSoftwareHandler({
+        software: [
+          createMockDeviceSoftware({
+            id: 1,
+            name: "clipy.app",
+            display_name: "Clipy Pro",
+            status: "installed",
+            installed_versions: [DEFAULT_INSTALLED_VERSION],
+          }),
+        ],
+      })
+    );
+
+    const render = createCustomRenderer({ withBackendMock: true });
+    const { user } = render(<SelfService {...TEST_PROPS} />);
+
+    await screen.findAllByText("Clipy Pro");
+
+    const moreDropdown = getMoreDropdown();
+    await user.click(moreDropdown);
+    const listboxId = moreDropdown.getAttribute("aria-controls");
+    const dropdown = listboxId ? document.getElementById(listboxId) : null;
+    if (!dropdown) {
+      throw new Error("Could not find the dropdown actions");
+    }
+    await user.click(within(dropdown).getByText(/Uninstall/i));
+
+    const body = await screen.findByText(
+      /Uninstalling this software will remove it and may remove Clipy Pro data from your device/i
+    );
+    expect(body).toBeVisible();
+    expect(
+      screen.queryByText(/may remove clipy\.app data/i)
+    ).not.toBeInTheDocument();
+  });
 });
